@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track-List | Ders Sahnesi (İngilizce, Türkçe & Filmle)</title>
+  <style>
+    :root {
+      --bg: #121225; --card: #1e1e3f; --card2: #262652;
+      --accent: #ff5c8a; --yellow: #ffd166; --text: #f4f5ff;
+      --muted: #b8bce6; --ok: #38d399; --bad: #ff6b6b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.35rem; color: var(--yellow); }
+    .pill { display: inline-block; background: #2e2e63; color: var(--yellow); padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; margin-bottom: 8px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    button, select, input {
+      background: var(--card); color: var(--text); border: 1px solid #3c3c7a;
+      padding: 10px 14px; border-radius: 10px; font-weight: 600;
+    }
+    button { cursor: pointer; }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .tile { background: var(--card2); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 0.93rem; }
+    .opt { display: block; width: 100%; text-align: left; margin-top: 8px; }
+    .ok { border-color: var(--ok) !important; color: var(--ok); }
+    .bad { border-color: var(--bad) !important; color: var(--bad); }
+    .hidden { display: none; }
+    .video-box { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; background: #0b0b18; margin-bottom: 10px; }
+    .video-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    a.link-btn { display: inline-block; margin-top: 8px; color: var(--yellow); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Track-List | Ders Sahnesi</h1>
+      <div class="pill" style="margin:0">Fen: Yakında</div>
+    </header>
+
+    <div class="tabs" id="mainTabs">
+      <button class="active" data-tab="tr">Türkçe (Basit & Birleşik)</button>
+      <button data-tab="eng">İngilizce (Ünite 1–10)</button>
+      <button data-tab="filmle">Filmle</button>
+    </div>
+
+    <section id="trSection">
+      <div class="card">
+        <div class="pill">8. Sınıf Konu Özeti</div>
+        <div class="grid">
+          <div class="tile">
+            <strong>Basit Cümle</strong>
+            <p class="muted">Tek yargı bildirir; fiilimsi veya yan cümle yoktur. Örnek: <em>Zil çaldı.</em></p>
+          </div>
+          <div class="tile">
+            <strong>Birleşik Cümle</strong>
+            <p class="muted">Temel yargının yanında fiilimsi, <em>ki</em> veya şart eki taşır. Örnek: <em>Erken kalkanlar soruyu çözdü.</em></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="pill">Dr. Böcek — Basit mi Birleşik mi?</div>
+        <div id="bugList"></div>
+      </div>
+
+      <div class="card">
+        <div class="pill">Türkçe Sorular</div>
+        <div id="trQuestions"></div>
+      </div>
+    </section>
+
+    <section id="engSection" class="hidden">
+      <div class="card">
+        <select id="unitSel"></select>
+        <div id="engVocab" class="grid" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <div class="pill">İngilizce Sorular</div>
+        <div id="engQuestions"></div>
+      </div>
+    </section>
+
+    <section id="filmleSection" class="hidden">
+      <div class="card">
+        <div class="pill">Filmle — Hızlı Sahne Yükle</div>
+        <p class="muted">YouTube linki veya video ID yapıştırıp tahtada anında oynatabilirsin.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <input id="ytInput" type="text" placeholder="YouTube linki veya ID gir..." style="flex:1;min-width:220px" />
+          <button id="ytLoadBtn">Sahneyi Aç</button>
+          <button id="ytClearBtn">Temizle</button>
+        </div>
+      </div>
+
+      <div class="card" id="filmleCards"></div>
+    </section>
+  </div>
+
+  <script>
+    const TR_BUGS = [
+      { s: "Yağmur yağınca herkes içeri girdi.", ans: 1, note: "'-ınca' zarf-fiili → Birleşik cümle." },
+      { s: "Öğretmen tahtaya yeni soru yazdı.", ans: 0, note: "Tek yargı, fiilimsi yok → Basit cümle." },
+      { s: "Çalışan öğrenciler netlerini artırdı.", ans: 1, note: "'-an' sıfat-fiili → Birleşik cümle." }
+    ];
+
+    const TR_Q = [
+      { q: "Hangisi basit cümledir?", opts: ["Dersi dinleyenler anladı.", "Bugün hava çok güzel.", "Konuyu bitirince test çözdüm.", "Bilirsin ki zaman hızlı geçer."], ans: 1 },
+      { q: "Hangisi girişik birleşik cümledir?", opts: ["Kapı açıldı.", "Kalemim masada.", "Kitap okumayı çok severim.", "Yarın okul var."], ans: 2 }
+    ];
+
+    const ENG_UNITS = {
+      1: { name: "Unit 1: Friendship", vocab: [["reliable","güvenilir"],["supportive","destekleyici"],["count on","güvenmek"]], q: [{ q: "A ____ friend keeps secrets.", opts: ["rude","reliable","lazy","angry"], ans: 1 }] },
+      2: { name: "Unit 2: Teen Life", vocab: [["casual","gündelik"],["trendy","modaya uygun"],["unbearable","katlanılmaz"]], q: [{ q: "I can't stand it; it's ____.", opts: ["unbearable","awesome","fun","nice"], ans: 0 }] },
+      3: { name: "Unit 3: In the Kitchen", vocab: [["chop","doğramak"],["boil","haşlamak"],["whisk","çırpmak"]], q: [{ q: "____ the potatoes first.", opts: ["Boil","Sleep","Draw","Drive"], ans: 0 }] },
+      4: { name: "Unit 4: On the Phone", vocab: [["engaged","meşgul"],["memo","not"],["put through","bağlamak"]], q: [{ q: "The line is ____; call later.", opts: ["engaged","happy","tall","cold"], ans: 0 }] },
+      5: { name: "Unit 5: The Internet", vocab: [["password","şifre"],["attachment","dosya eki"],["connection","bağlantı"]], q: [{ q: "Never share your ____.", opts: ["password","notebook","pencil","shoe"], ans: 0 }] },
+      6: { name: "Unit 6: Adventures", vocab: [["fascinating","büyüleyici"],["equipment","ekipman"],["safer","daha güvenli"]], q: [{ q: "Wear safety ____.", opts: ["equipment","soup","cloud","song"], ans: 0 }] },
+      7: { name: "Unit 7: Tourism", vocab: [["historic","tarihi"],["climate","iklim"],["accommodation","konaklama"]], q: [{ q: "Have you ____ visited Mardin?", opts: ["ever","ago","yesterday","soon"], ans: 0 }] },
+      8: { name: "Unit 8: Chores", vocab: [["duty","görev"],["vacuum","süpürmek"],["laundry","çamaşır"]], q: [{ q: "You ____ wear a seatbelt.", opts: ["must","don't","never","can't"], ans: 0 }] },
+      9: { name: "Unit 9: Science", vocab: [["invention","icat"],["discovery","keşif"],["lab","laboratuvar"]], q: [{ q: "Penicillin was ____.", opts: ["discovered","cooked","painted","sung"], ans: 0 }] },
+      10: { name: "Unit 10: Natural Forces", vocab: [["earthquake","deprem"],["drought","kuraklık"],["precaution","önlem"]], q: [{ q: "Trees prevent ____.", opts: ["deforestation","pizza","music","chalk"], ans: 0 }] }
+    };
+
+    const FILMLE_ITEMS = [
+      {
+        title: "Sahne 1: Cümle Türleri Kısa Anlatım",
+        query: "8. sinif cumle turleri basit birlesik",
+        q: "İzlediğin sahnede fiilimsi içeren cümle hangi gruba girer?",
+        opts: ["Basit cümle", "Birleşik cümle"],
+        ans: 1
+      },
+      {
+        title: "Sahne 2: Unit 5 — Online Safety",
+        query: "8th grade unit 5 the internet vocabulary",
+        q: "Güvenli internet kullanımında hangisi yapılmamalıdır?",
+        opts: ["Güçlü şifre seçmek", "Şifreyi paylaşmak", "Bağlantıyı kontrol etmek"],
+        ans: 1
+      }
+    ];
+
+    const bugList = document.getElementById("bugList");
+    TR_BUGS.forEach((b, i) => {
+      bugList.innerHTML += `<div class="tile"><strong>${i+1}.</strong> "${b.s}"
+        <button class="opt" data-bi="${i}" data-o="0">Basit Cümle</button>
+        <button class="opt" data-bi="${i}" data-o="1">Birleşik Cümle</button>
+        <div class="muted hidden" id="bn-${i}" style="margin-top:6px">${b.note}</div></div>`;
+    });
+
+    const trQEl = document.getElementById("trQuestions");
+    TR_Q.forEach((item, i) => {
+      trQEl.innerHTML += `<div class="tile"><strong>${i+1}.</strong> ${item.q}
+        ${item.opts.map((o, idx) => `<button class="opt" data-tq="${i}" data-o="${idx}">${String.fromCharCode(65+idx)}) ${o}</button>`).join("")}</div>`;
+    });
+
+    const unitSel = document.getElementById("unitSel");
+    Object.keys(ENG_UNITS).forEach(k => {
+      unitSel.innerHTML += `<option value="${k}">${ENG_UNITS[k].name}</option>`;
+    });
+    unitSel.value = "5";
+
+    function renderEng() {
+      const u = ENG_UNITS[unitSel.value];
+      document.getElementById("engVocab").innerHTML = u.vocab.map(([e,t]) =>
+        `<div class="tile"><strong>${e}</strong> — <span style="color:var(--yellow)">${t}</span></div>`).join("");
+      document.getElementById("engQuestions").innerHTML = u.q.map((item, i) =>
+        `<div class="tile"><strong>${i+1}.</strong> ${item.q}` +
+        item.opts.map((o, idx) => `<button class="opt" data-eq="${i}" data-o="${idx}">${String.fromCharCode(65+idx)}) ${o}</button>`).join("") + `</div>`).join("");
+    }
+    renderEng();
+    unitSel.addEventListener("change", renderEng);
+
+    const filmleCards = document.getElementById("filmleCards");
+    function renderFilmle(customId = "") {
+      const customBlock = customId ? `
+        <div class="tile">
+          <div class="pill">Özel Sahne</div>
+          <div class="video-box"><iframe src="https://www.youtube.com/embed/${customId}" allowfullscreen></iframe></div>
+        </div>` : "";
+      filmleCards.innerHTML = customBlock + FILMLE_ITEMS.map((item, i) => `
+        <div class="tile">
+          <div class="pill">${item.title}</div>
+          <p class="muted">YouTube'da konu videosu açmak için:</p>
+          <a class="link-btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(item.query)}">YouTube'da Ara →</a>
+          <div style="margin-top:10px"><strong>${item.q}</strong></div>
+          ${item.opts.map((o, idx) => `<button class="opt" data-fi="${i}" data-o="${idx}">${String.fromCharCode(65+idx)}) ${o}</button>`).join("")}
+        </div>`).join("");
+    }
+    renderFilmle();
+
+    function extractYtId(val) {
+      const s = val.trim();
+      if (!s) return "";
+      const m = s.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{6,})/);
+      return m ? m[1] : s;
+    }
+
+    document.getElementById("ytLoadBtn").addEventListener("click", () => {
+      const id = extractYtId(document.getElementById("ytInput").value);
+      if (id) renderFilmle(id);
+    });
+    document.getElementById("ytClearBtn").addEventListener("click", () => {
+      document.getElementById("ytInput").value = "";
+      renderFilmle("");
+    });
+
+    const sections = {
+      tr: document.getElementById("trSection"),
+      eng: document.getElementById("engSection"),
+      filmle: document.getElementById("filmleSection")
+    };
+
+    document.querySelectorAll("#mainTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mainTabs button").forEach(b => b.classList.toggle("active", b === btn));
+        const key = btn.dataset.tab;
+        Object.entries(sections).forEach(([k, el]) => el.classList.toggle("hidden", k !== key));
+      });
+    });
+
+    function mark(container, ans, picked) {
+      container.querySelectorAll(".opt").forEach((el, k) => {
+        el.classList.remove("ok", "bad");
+        if (k === ans) el.classList.add("ok");
+        else if (k === picked) el.classList.add("bad");
+      });
+    }
+
+    bugList.addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b) return;
+      const bi = +b.dataset.bi, picked = +b.dataset.o;
+      mark(b.parentElement, TR_BUGS[bi].ans, picked);
+      document.getElementById(`bn-${bi}`).classList.remove("hidden");
+    });
+    trQEl.addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b) return;
+      mark(b.parentElement, TR_Q[+b.dataset.tq].ans, +b.dataset.o);
+    });
+    document.getElementById("engQuestions").addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b) return;
+      const u = ENG_UNITS[unitSel.value];
+      mark(b.parentElement, u.q[+b.dataset.eq].ans, +b.dataset.o);
+    });
+    filmleCards.addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b) return;
+      mark(b.parentElement, FILMLE_ITEMS[+b.dataset.fi].ans, +b.dataset.o);
+    });
+  </script>
+</body>
+</html>
